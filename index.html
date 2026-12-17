@@ -242,3 +242,89 @@
 
     <!-- ЭКРАН 2: МАСТЕР УСТАНОВКИ МОДА -->
     <div id="screen-wizard" class="screen">
+        <div id="screen-wizard" class="screen">
+        <div style="font-size: 11px; color: #60a5fa; font-weight: 700;">АВТОУСТАНОВКА НА MAZE HOST</div>
+        <h1 style="font-size: 26px; margin: 6px 0;">Своя Блек Раша за 5 минут</h1>
+        <p style="font-size: 13px; color: var(--hint); margin-bottom: 14px;">Заполните данные хостинга — бот сам подключится по FTP и MySQL и зальёт мод.</p>
+
+        <div class="input-group">
+            <label>1. Сборка мода</label>
+            <select id="mod_choice">
+                <option value="br_2026">Black Russia 2026 (Актуальная)</option>
+                <option value="matr_2024">Матрёшка RP 2024</option>
+                <option value="live_2023">Live Russia 2023</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label>2. Адрес сервера (IP:Port)</label>
+            <input type="text" id="srv_ip" placeholder="178.130.53.58:2245">
+        </div>
+
+        <div class="input-group">
+            <label>3. Доступы FTP (из панели Maze Host)</label>
+            <input type="text" id="ftp_host" placeholder="FTP Хост (например, ftp.mazehost.ru)">
+            <input type="text" id="ftp_user" placeholder="FTP Логин">
+            <input type="password" id="ftp_pass" placeholder="FTP Пароль">
+        </div>
+
+        <div class="input-group">
+            <label>4. Доступы MySQL (База данных)</label>
+            <input type="text" id="db_host" placeholder="MySQL Хост">
+            <input type="text" id="db_name" placeholder="Имя базы данных">
+            <input type="text" id="db_user" placeholder="Пользователь БД">
+            <input type="password" id="db_pass" placeholder="Пароль БД">
+        </div>
+
+        <button class="white-btn" onclick="submitInstall()">🚀 Начать автоустановку</button>
+        <button class="back-btn" onclick="switchScreen('screen-home')">← Назад</button>
+    </div>
+</div>
+
+<div class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="switchScreen('screen-home')">🏠</button>
+    <button class="nav-item" id="nav-wizard" onclick="switchScreen('screen-wizard')">🚀</button>
+</div>
+
+<script src="https://telegram.org"></script>
+<script>
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) tg.expand();
+
+    function switchScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.getElementById('nav-home').classList.toggle('active', id === 'screen-home');
+        document.getElementById('nav-wizard').classList.toggle('active', id === 'screen-wizard');
+        window.scrollTo(0, 0);
+    }
+
+    function submitInstall() {
+        const payload = {
+            action: 'auto_install',
+            mod: document.getElementById('mod_choice').value,
+            ip: document.getElementById('srv_ip').value.trim(),
+            ftp_host: document.getElementById('ftp_host').value.trim(),
+            ftp_user: document.getElementById('ftp_user').value.trim(),
+            ftp_pass: document.getElementById('ftp_pass').value.trim(),
+            db_host: document.getElementById('db_host').value.trim(),
+            db_name: document.getElementById('db_name').value.trim(),
+            db_user: document.getElementById('db_user').value.trim(),
+            db_pass: document.getElementById('db_pass').value.trim()
+        };
+
+        if (!payload.ftp_host || !payload.ftp_user || !payload.db_name) {
+            alert('Заполните обязательные поля FTP и MySQL!');
+            return;
+        }
+
+        if (tg && tg.sendData) {
+            tg.sendData(JSON.stringify(payload));
+        } else {
+            alert('Откройте панель через команду /panel в боте!');
+        }
+    }
+</script>
+</body>
+</html>
+    
