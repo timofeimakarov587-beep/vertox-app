@@ -154,15 +154,14 @@
     </div>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-
-        // Подставляем имя пользователя из Telegram
-        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-            document.getElementById('username').innerText = tg.initDataUnsafe.user.first_name;
+        const tg = window.Telegram ? window.Telegram.WebApp : null;
+        if (tg) {
+            tg.expand();
+            if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                document.getElementById('username').innerText = tg.initDataUnsafe.user.first_name;
+            }
         }
 
-        // Загружаем сохранённый прогресс с телефона
         let score = parseInt(localStorage.getItem('v_score')) || 0;
         let power = parseInt(localStorage.getItem('v_power')) || 1;
         let autoMine = parseInt(localStorage.getItem('v_auto')) || 0;
@@ -171,22 +170,20 @@
 
         const coin = document.getElementById('coin');
 
-        coin.addEventListener('pointerdown', (e) => {
+        coin.addEventListener('click', (e) => {
             score += power;
             saveGame();
             updateUI();
 
-            // Вибрация телефона при нажатии (Haptic Feedback)
-            if (tg.HapticFeedback) {
+            if (tg && tg.HapticFeedback) {
                 tg.HapticFeedback.impactOccurred('light');
             }
 
-            // Всплывающая цифра +1
             const plus = document.createElement('div');
             plus.className = 'floating-text';
             plus.innerText = `+${power}`;
-            plus.style.left = `${e.clientX - 15}px`;
-            plus.style.top = `${e.clientY - 25}px`;
+            plus.style.left = `${(e.clientX || 150) - 15}px`;
+            plus.style.top = `${(e.clientY || 300) - 25}px`;
             document.body.appendChild(plus);
             setTimeout(() => plus.remove(), 700);
         });
@@ -196,7 +193,7 @@
                 score -= costPower;
                 power += 1;
                 costPower = Math.floor(costPower * 1.6);
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
                 saveGame();
                 updateUI();
             }
@@ -207,13 +204,12 @@
                 score -= costAuto;
                 autoMine += 1;
                 costAuto = Math.floor(costAuto * 1.8);
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
                 saveGame();
                 updateUI();
             }
         }
 
-        // Пассивный доход каждую секунду
         setInterval(() => {
             if (autoMine > 0) {
                 score += autoMine;
@@ -239,7 +235,6 @@
             document.getElementById('btn-power').disabled = score < costPower;
             document.getElementById('btn-auto').disabled = score < costAuto;
 
-            // Обновление ранга
             let rank = 'Новичок';
             if (score >= 500) rank = 'Искатель';
             if (score >= 2500) rank = 'Мастер';
