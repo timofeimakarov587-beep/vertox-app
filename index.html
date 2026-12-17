@@ -1,33 +1,181 @@
-import json
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vertox Shop</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root {
+            --bg-color: var(--tg-theme-bg-color, #181818);
+            --secondary-bg: var(--tg-theme-secondary-bg-color, #242424);
+            --text-color: var(--tg-theme-text-color, #ffffff);
+            --hint-color: var(--tg-theme-hint-color, #999999);
+            --btn-color: var(--tg-theme-button-color, #2ea6ff);
+            --btn-text: var(--tg-theme-button-text-color, #ffffff);
+        }
 
-# ... ваш остальной код ...
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 16px;
+            user-select: none;
+        }
 
-@bot.message_handler(content_types=['web_app_data'])
-def handle_webapp_data(message):
-    data = json.loads(message.web_app_data.data)
-    
-    if data.get('action') == 'buy':
-        item_name = data.get('item_name')
-        price = data.get('price')
-        user_id = message.from_user.id
-        username = f"@{message.from_user.username}" if message.from_user.username else "Без юзернейма"
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
 
-        # Отвечаем покупателю
-        bot.send_message(
-            message.chat.id,
-            f"✅ Заявка на покупку оформлена!\n\n"
-            f"📦 Товар: <b>{item_name}</b>\n"
-            f"💰 Сумма: <b>{price} ₽</b>\n\n"
-            f"Ожидайте сообщения от продавца или оплатите через баланс.",
-            parse_mode="HTML"
-        )
+        .header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
 
-        # Отправляем уведомление админу (замените ADMIN_ID на вашу переменную с ID)
-        bot.send_message(
-            ADMIN_ID,
-            f"🛒 <b>Новый заказ из Mini App!</b>\n"
-            f"Товар: {item_name}\n"
-            f"Цена: {price} ₽\n"
-            f"Покупатель: {username} (ID: <code>{user_id}</code>)",
-            parse_mode="HTML"
-        )
+        .header p {
+            margin: 5px 0 0;
+            font-size: 13px;
+            color: var(--hint-color);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background: var(--secondary-bg);
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .tab.active {
+            border-color: var(--btn-color);
+            color: var(--btn-color);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .card {
+            background-color: var(--secondary-bg);
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-info h3 {
+            margin: 0 0 4px 0;
+            font-size: 16px;
+        }
+
+        .item-info p {
+            margin: 0 0 8px 0;
+            font-size: 12px;
+            color: var(--hint-color);
+        }
+
+        .price {
+            font-weight: bold;
+            font-size: 15px;
+            color: var(--btn-color);
+        }
+
+        .buy-btn {
+            background-color: var(--btn-color);
+            color: var(--btn-text);
+            border: none;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .buy-btn:active {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🛍 Vertox Shop</h1>
+        <p>Выберите проект или форум для покупки</p>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="filterCategory('projects', this)">🎮 Проекты</div>
+        <div class="tab" onclick="filterCategory('forums', this)">🌐 Форумы</div>
+    </div>
+
+    <div class="grid" id="catalog"></div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const products = [
+            { id: 'proj_br2026', category: 'projects', name: 'Black Russia 2026', desc: 'Актуальная сборка сервера', price: 1500 },
+            { id: 'proj_brold', category: 'projects', name: 'Black Russia Old', desc: 'Классическая версия мода', price: 800 },
+            { id: 'proj_matr', category: 'projects', name: 'Матрёшка RP 2024', desc: 'Готовый мод + лаунчер', price: 1200 },
+            { id: 'proj_live', category: 'projects', name: 'Live Russia 2023', desc: 'Стабильная сборка проекта', price: 900 },
+            { id: 'forum_br', category: 'forums', name: 'Форум Black Russia', desc: 'Стиль XenForo + плагины', price: 400 },
+            { id: 'forum_matr', category: 'forums', name: 'Форум Матрёшка RP', desc: 'Готовый дизайн и баннеры', price: 350 },
+            { id: 'forum_live', category: 'forums', name: 'Форум Live Russia', desc: 'Полная копия стиля', price: 300 }
+        ];
+
+        let currentCategory = 'projects';
+
+        function renderCatalog() {
+            const container = document.getElementById('catalog');
+            container.innerHTML = '';
+
+            const filtered = products.filter(p => p.category === currentCategory);
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="item-info">
+                        <h3>${item.name}</h3>
+                        <p>${item.desc}</p>
+                        <div class="price">${item.price} ₽</div>
+                    </div>
+                    <button class="buy-btn" onclick="buyItem('${item.name}', ${item.price})">Купить</button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterCategory(cat, element) {
+            currentCategory = cat;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            element.classList.add('active');
+            renderCatalog();
+        }
+
+        function buyItem(name, price) {
+            const sellerUsername = 'lonely_deveIoper';
+            const text = encodeURIComponent(`Здравствуйте! Хочу купить в Vertox Shop: ${name} (${price} ₽)`);
+            tg.openTelegramLink(`https://t.me{sellerUsername}?text=${text}`);
+        }
+
+        renderCatalog();
+    </script>
+</body>
+</html>
