@@ -3,16 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Vertox Shop</title>
+    <title>Vertox Clicker</title>
     <script src="https://telegram.org"></script>
     <style>
         :root {
-            --bg-color: var(--tg-theme-bg-color, #181818);
-            --secondary-bg: var(--tg-theme-secondary-bg-color, #242424);
+            --bg-color: var(--tg-theme-bg-color, #121212);
+            --secondary-bg: var(--tg-theme-secondary-bg-color, #1e1e1e);
             --text-color: var(--tg-theme-text-color, #ffffff);
-            --hint-color: var(--tg-theme-hint-color, #999999);
+            --hint-color: var(--tg-theme-hint-color, #8e8e93);
             --btn-color: var(--tg-theme-button-color, #2ea6ff);
-            --btn-text: var(--tg-theme-button-text-color, #ffffff);
         }
 
         body {
@@ -20,162 +19,235 @@
             background-color: var(--bg-color);
             color: var(--text-color);
             margin: 0;
-            padding: 16px;
-            user-select: none;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        .header h1 {
-            margin: 0;
-            font-size: 22px;
-        }
-
-        .header p {
-            margin: 5px 0 0;
-            font-size: 13px;
-            color: var(--hint-color);
-        }
-
-        .tabs {
+            padding: 20px;
             display: flex;
-            gap: 10px;
-            margin-bottom: 16px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 92vh;
+            user-select: none;
+            overflow: hidden;
         }
 
-        .tab {
-            flex: 1;
-            padding: 10px;
-            text-align: center;
-            background: var(--secondary-bg);
-            border-radius: 10px;
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
-            border: 1px solid transparent;
-        }
-
-        .tab.active {
-            border-color: var(--btn-color);
-            color: var(--btn-color);
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
-        }
-
-        .card {
-            background-color: var(--secondary-bg);
-            border-radius: 14px;
-            padding: 14px;
+        .profile {
+            width: 100%;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            background: var(--secondary-bg);
+            padding: 12px 16px;
+            border-radius: 14px;
+            box-sizing: border-box;
         }
 
-        .item-info h3 {
-            margin: 0 0 4px 0;
-            font-size: 16px;
+        .rank {
+            font-size: 13px;
+            color: var(--btn-color);
+            font-weight: bold;
         }
 
-        .item-info p {
-            margin: 0 0 8px 0;
-            font-size: 12px;
+        .score-box {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .score {
+            font-size: 46px;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .per-click {
+            font-size: 14px;
             color: var(--hint-color);
         }
 
-        .price {
-            font-weight: bold;
-            font-size: 15px;
-            color: var(--btn-color);
+        .tap-area {
+            position: relative;
+            width: 210px;
+            height: 210px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #4facfe, #00f2fe);
+            box-shadow: 0 0 35px rgba(46, 166, 255, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+            cursor: pointer;
+            transition: transform 0.08s ease;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        .buy-btn {
-            background-color: var(--btn-color);
-            color: var(--btn-text);
-            border: none;
-            border-radius: 10px;
-            padding: 10px 16px;
-            font-size: 14px;
+        .tap-area:active {
+            transform: scale(0.92);
+        }
+
+        .upgrades {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .upgrade-btn {
+            background: var(--secondary-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-color);
+            padding: 14px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
             font-weight: 600;
             cursor: pointer;
         }
 
-        .buy-btn:active {
-            opacity: 0.8;
+        .upgrade-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .cost {
+            color: var(--btn-color);
+            font-weight: bold;
+        }
+
+        .floating-text {
+            position: absolute;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffffff;
+            pointer-events: none;
+            animation: floatUp 0.7s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-70px); }
         }
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <h1>🛍 Vertox Shop</h1>
-        <p>Выберите проект или форум для покупки</p>
+    <div class="profile">
+        <span id="username">Игрок</span>
+        <span class="rank" id="rank">Ранг: Новичок</span>
     </div>
 
-    <div class="tabs">
-        <div class="tab active" onclick="filterCategory('projects', this)">🎮 Проекты</div>
-        <div class="tab" onclick="filterCategory('forums', this)">🌐 Форумы</div>
+    <div class="score-box">
+        <div class="score" id="score">0</div>
+        <div class="per-click">Добыча за клик: +<span id="power">1</span> 💎</div>
     </div>
 
-    <div class="grid" id="catalog"></div>
+    <div class="tap-area" id="coin">💎</div>
+
+    <div class="upgrades">
+        <button class="upgrade-btn" id="btn-power" onclick="buyPower()">
+            <span>⚡ Усилить клик (+1)</span>
+            <span class="cost" id="cost-power">50 💎</span>
+        </button>
+        <button class="upgrade-btn" id="btn-auto" onclick="buyAuto()">
+            <span>🤖 Авто-шахтёр (+1/сек)</span>
+            <span class="cost" id="cost-auto">150 💎</span>
+        </button>
+    </div>
 
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        const products = [
-            { id: 'proj_br2026', category: 'projects', name: 'Black Russia 2026', desc: 'Актуальная сборка сервера', price: 1500 },
-            { id: 'proj_brold', category: 'projects', name: 'Black Russia Old', desc: 'Классическая версия мода', price: 800 },
-            { id: 'proj_matr', category: 'projects', name: 'Матрёшка RP 2024', desc: 'Готовый мод + лаунчер', price: 1200 },
-            { id: 'proj_live', category: 'projects', name: 'Live Russia 2023', desc: 'Стабильная сборка проекта', price: 900 },
-            { id: 'forum_br', category: 'forums', name: 'Форум Black Russia', desc: 'Стиль XenForo + плагины', price: 400 },
-            { id: 'forum_matr', category: 'forums', name: 'Форум Матрёшка RP', desc: 'Готовый дизайн и баннеры', price: 350 },
-            { id: 'forum_live', category: 'forums', name: 'Форум Live Russia', desc: 'Полная копия стиля', price: 300 }
-        ];
-
-        let currentCategory = 'projects';
-
-        function renderCatalog() {
-            const container = document.getElementById('catalog');
-            container.innerHTML = '';
-
-            const filtered = products.filter(p => p.category === currentCategory);
-
-            filtered.forEach(item => {
-                const card = document.createElement('div');
-                card.className = 'card';
-                card.innerHTML = `
-                    <div class="item-info">
-                        <h3>${item.name}</h3>
-                        <p>${item.desc}</p>
-                        <div class="price">${item.price} ₽</div>
-                    </div>
-                    <button class="buy-btn" onclick="buyItem('${item.name}', ${item.price})">Купить</button>
-                `;
-                container.appendChild(card);
-            });
+        // Подставляем имя пользователя из Telegram
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            document.getElementById('username').innerText = tg.initDataUnsafe.user.first_name;
         }
 
-        function filterCategory(cat, element) {
-            currentCategory = cat;
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            element.classList.add('active');
-            renderCatalog();
+        // Загружаем сохранённый прогресс с телефона
+        let score = parseInt(localStorage.getItem('v_score')) || 0;
+        let power = parseInt(localStorage.getItem('v_power')) || 1;
+        let autoMine = parseInt(localStorage.getItem('v_auto')) || 0;
+        let costPower = parseInt(localStorage.getItem('v_cost_power')) || 50;
+        let costAuto = parseInt(localStorage.getItem('v_cost_auto')) || 150;
+
+        const coin = document.getElementById('coin');
+
+        coin.addEventListener('pointerdown', (e) => {
+            score += power;
+            saveGame();
+            updateUI();
+
+            // Вибрация телефона при нажатии (Haptic Feedback)
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred('light');
+            }
+
+            // Всплывающая цифра +1
+            const plus = document.createElement('div');
+            plus.className = 'floating-text';
+            plus.innerText = `+${power}`;
+            plus.style.left = `${e.clientX - 15}px`;
+            plus.style.top = `${e.clientY - 25}px`;
+            document.body.appendChild(plus);
+            setTimeout(() => plus.remove(), 700);
+        });
+
+        function buyPower() {
+            if (score >= costPower) {
+                score -= costPower;
+                power += 1;
+                costPower = Math.floor(costPower * 1.6);
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                saveGame();
+                updateUI();
+            }
         }
 
-        function buyItem(name, price) {
-            const sellerUsername = 'lonely_deveIoper';
-            const text = encodeURIComponent(`Здравствуйте! Хочу купить в Vertox Shop: ${name} (${price} ₽)`);
-            tg.openTelegramLink(`https://t.me{sellerUsername}?text=${text}`);
+        function buyAuto() {
+            if (score >= costAuto) {
+                score -= costAuto;
+                autoMine += 1;
+                costAuto = Math.floor(costAuto * 1.8);
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                saveGame();
+                updateUI();
+            }
         }
 
-        renderCatalog();
+        // Пассивный доход каждую секунду
+        setInterval(() => {
+            if (autoMine > 0) {
+                score += autoMine;
+                saveGame();
+                updateUI();
+            }
+        }, 1000);
+
+        function saveGame() {
+            localStorage.setItem('v_score', score);
+            localStorage.setItem('v_power', power);
+            localStorage.setItem('v_auto', autoMine);
+            localStorage.setItem('v_cost_power', costPower);
+            localStorage.setItem('v_cost_auto', costAuto);
+        }
+
+        function updateUI() {
+            document.getElementById('score').innerText = score;
+            document.getElementById('power').innerText = power;
+            document.getElementById('cost-power').innerText = `${costPower} 💎`;
+            document.getElementById('cost-auto').innerText = `${costAuto} 💎`;
+
+            document.getElementById('btn-power').disabled = score < costPower;
+            document.getElementById('btn-auto').disabled = score < costAuto;
+
+            // Обновление ранга
+            let rank = 'Новичок';
+            if (score >= 500) rank = 'Искатель';
+            if (score >= 2500) rank = 'Мастер';
+            if (score >= 10000) rank = 'Магнат';
+            document.getElementById('rank').innerText = `Ранг: ${rank}`;
+        }
+
+        updateUI();
     </script>
 </body>
 </html>
